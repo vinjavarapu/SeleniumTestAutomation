@@ -35,7 +35,10 @@ public class ProductDetailsPage extends BasePage {
         return isVisible(image);
     }
     public boolean isImageLoaded() {
-        return isImageLoaded(visibleElement(image));
+        visibleElement(image);
+        wait.until(currentDriver -> Boolean.parseBoolean(
+                currentDriver.findElement(image).getDomProperty("complete")));
+        return isImageLoaded(driver.findElement(image));
     }
     public void backToProducts() {
         click(backToProductsButton, "Returning to products from details page");
