@@ -8,6 +8,7 @@ import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import java.util.List;
+import java.util.Objects;
 
 /** Page object for the inventory screen displayed after a successful login. */
 public class InventoryPage extends BasePage {
@@ -105,7 +106,7 @@ public class InventoryPage extends BasePage {
             String currentUrl = currentDriver.getCurrentUrl();
             return currentUrl != null && currentUrl.contains("inventory-item.html")
                     && currentDriver.findElements(By.cssSelector(".inventory_details_name")).stream()
-                    .anyMatch(name -> name.isDisplayed() && name.getText().equals(productName));
+                    .anyMatch(name -> name.isDisplayed() && Objects.equals(name.getText(), productName));
         });
     }
 
