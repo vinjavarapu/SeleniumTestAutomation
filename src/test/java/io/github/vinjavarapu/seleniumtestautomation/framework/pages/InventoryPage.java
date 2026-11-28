@@ -60,8 +60,13 @@ public class InventoryPage extends BasePage {
     }
 
     public List<Boolean> getProductImagesLoaded() {
-        wait.until(d -> d.findElements(productNames).size() > 0);
-        return driver.findElements(By.cssSelector(".inventory_item_img img")).stream()
+        By productImages = By.cssSelector(".inventory_item_img img");
+        wait.until(d -> {
+            List<WebElement> images = d.findElements(productImages);
+            return images.size() == 6 && images.stream()
+                    .allMatch(image -> Boolean.parseBoolean(image.getDomProperty("complete")));
+        });
+        return driver.findElements(productImages).stream()
                 .map(this::isImageLoaded)
                 .toList();
     }
