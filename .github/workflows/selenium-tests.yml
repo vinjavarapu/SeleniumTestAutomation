@@ -89,7 +89,12 @@ jobs:
       - name: Run smoke tests
         env:
           BASE_URL: ${{ matrix.environment == 'staging' && vars.STAGING_BASE_URL || '' }}
-        run: mvn --batch-mode --no-transfer-progress clean test -Psmoke -Denv=${{ matrix.environment }} -DbaseUrl="$BASE_URL" -Dbrowser=${{ matrix.browser }} -Dheadless=true -DpreflightCheck=true -DretryCount=0 -DrunId=${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          CMD="mvn --batch-mode --no-transfer-progress clean test -Psmoke -Denv=${{ matrix.environment }} -Dbrowser=${{ matrix.browser }} -Dheadless=true -DpreflightCheck=true -DretryCount=0 -DrunId=${{ github.run_id }}-${{ github.run_attempt }}"
+          if [ -n "$BASE_URL" ]; then
+            CMD="$CMD -DbaseUrl=\"$BASE_URL\""
+          fi
+          eval "$CMD"
 
       - name: Validate smoke test reports
         if: always()
@@ -149,7 +154,12 @@ jobs:
       - name: Run regression tests
         env:
           BASE_URL: ${{ matrix.environment == 'staging' && vars.STAGING_BASE_URL || '' }}
-        run: mvn --batch-mode --no-transfer-progress clean test -Pregression -Denv=${{ matrix.environment }} -DbaseUrl="$BASE_URL" -Dbrowser=firefox -Dheadless=true -DpreflightCheck=true -DretryCount=0 -DrunId=${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          CMD="mvn --batch-mode --no-transfer-progress clean test -Pregression -Denv=${{ matrix.environment }} -Dbrowser=firefox -Dheadless=true -DpreflightCheck=true -DretryCount=0 -DrunId=${{ github.run_id }}-${{ github.run_attempt }}"
+          if [ -n "$BASE_URL" ]; then
+            CMD="$CMD -DbaseUrl=\"$BASE_URL\""
+          fi
+          eval "$CMD"
 
       - name: Validate regression test reports
         if: always()
