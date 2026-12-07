@@ -120,7 +120,7 @@ public class InventoryPage extends BasePage {
             waitForElementUncovered(menuButton);
             click(menuButton, "Opening the side menu");
         }
-        wait.until(driver -> "false".equals(driver.findElement(menuContainer).getAttribute("aria-hidden")));
+        wait.until(driver -> driver.findElements(logoutLink).stream().anyMatch(WebElement::isDisplayed));
         waitForMenuAnimation();
     }
 
@@ -147,14 +147,14 @@ public class InventoryPage extends BasePage {
 
     public boolean isMenuOpen() {
         return driver.findElements(menuContainer).stream()
-                .anyMatch(menu -> "false".equals(menu.getAttribute("aria-hidden")));
+                .anyMatch(WebElement::isDisplayed);
     }
 
     public void closeMenu() {
         waitForMenuAnimation();
         waitForElementUncovered(closeMenuButton);
         click(closeMenuButton, "Closing the side menu");
-        wait.until(driver -> "true".equals(driver.findElement(menuContainer).getAttribute("aria-hidden")));
+        wait.until(driver -> driver.findElements(menuContainer).stream().noneMatch(WebElement::isDisplayed));
         waitForMenuAnimation();
         waitForElementUncovered(menuButton);
     }
