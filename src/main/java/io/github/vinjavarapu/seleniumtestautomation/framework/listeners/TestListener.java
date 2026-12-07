@@ -93,7 +93,7 @@ public class TestListener implements ITestListener, ISuiteListener {
         RetryAnalyzer.clearThreadState();
         LOGGER.error("Test failed: {} on URL {}", result.getName(), getDriverUrl());
         ExtentReportManager.fail(result.getThrowable());
-        captureFailureEvidence(result.getName());
+        captureFailureEvidence(result.getName(), result);
         TestStepReporter.clear();
         ThreadContext.remove("testName");
     }
@@ -104,7 +104,7 @@ public class TestListener implements ITestListener, ISuiteListener {
         if (result.wasRetried()) {
             LOGGER.warn("Attempt failed and will be retried: {} on URL {}", result.getName(), getDriverUrl());
             ExtentReportManager.skipped("Attempt failed and scheduled for retry: " + reason);
-            captureFailureEvidence(result.getName() + "-retry");
+            captureFailureEvidence(result.getName() + "-retry", result);
         } else {
             RetryAnalyzer.clearThreadState();
             LOGGER.warn("Test skipped: {}", result.getName());
@@ -156,13 +156,15 @@ public class TestListener implements ITestListener, ISuiteListener {
         }
     }
 
-    private void captureFailureEvidence(String testName) {
+    private void captureFailureEvidence(String testName, ITestResult result) {
         try {
             WebDriver driver = DriverManager.getDriver();
             String screenshot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BASE64);
             ExtentReportManager.attachScreenshot(screenshot, "Failure screenshot");
             String invocation = uniqueArtifactPrefix(testName);
-            saveFailureScreenshot(driver, invocation);
+            if (saveFailureScreenshot(driver, invocation)) {
+                result.setAttribute("failureScreenshotSaved", true);
+            }
             for (Path artifact : BrowserDiagnostics.captureFailureArtifacts(driver, invocation)) {
                 ExtentReportManager.step("Captured failure diagnostic: " + artifact.getFileName());
             }
@@ -203,7 +205,7 @@ public class TestListener implements ITestListener, ISuiteListener {
         return Arrays.deepToString(reportParameters);
     }
 
-    private void saveFailureScreenshot(WebDriver driver, String artifactPrefix) {
+    private boolean saveFailureScreenshot(WebDriver driver, String artifactPrefix) {
         try {
             Path screenshotDirectory = Path.of("target", "screenshots");
             Files.createDirectories(screenshotDirectory);
@@ -211,8 +213,10 @@ public class TestListener implements ITestListener, ISuiteListener {
             Files.copy(((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE).toPath(),
                     screenshotPath, StandardCopyOption.REPLACE_EXISTING);
             LOGGER.info("Saved failure screenshot to {}", screenshotPath.toAbsolutePath());
+            return true;
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not save failure screenshot", exception);
+            return false;
         }
     }
 

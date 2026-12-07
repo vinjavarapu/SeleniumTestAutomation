@@ -8,10 +8,16 @@ import io.github.vinjavarapu.seleniumtestautomation.framework.driver.DriverFacto
 import io.github.vinjavarapu.seleniumtestautomation.framework.driver.DriverManager;
 import io.github.vinjavarapu.seleniumtestautomation.framework.reporting.TestStepReporter;
 import io.github.vinjavarapu.seleniumtestautomation.framework.utils.WaitHelper;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
+import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
@@ -69,12 +75,37 @@ public abstract class BaseTest {
     }
 
     @AfterMethod(alwaysRun = true)
-    public void stopBrowser() {
+    public void stopBrowser(ITestResult result) {
         try {
+            captureFailureScreenshotIfNeeded(result);
             logger.info("Closing browser");
             DriverManager.quitDriver();
         } catch (IllegalStateException exception) {
             logger.debug("No browser was available during teardown");
+        }
+    }
+
+    private void captureFailureScreenshotIfNeeded(ITestResult result) {
+        if (result == null || result.getStatus() != ITestResult.FAILURE
+                || Boolean.TRUE.equals(result.getAttribute("failureScreenshotSaved"))) {
+            return;
+        }
+        try {
+            WebDriver driver = DriverManager.getDriver();
+            if (!(driver instanceof TakesScreenshot screenshotDriver)) {
+                logger.warn("Browser does not support screenshots for failed test {}", result.getName());
+                return;
+            }
+            Path screenshotDirectory = Path.of("target", "screenshots");
+            Files.createDirectories(screenshotDirectory);
+            String safeName = result.getName().replaceAll("[^a-zA-Z0-9._-]", "_");
+            Path screenshotPath = screenshotDirectory.resolve(safeName + "-teardown.png");
+            Files.copy(screenshotDriver.getScreenshotAs(OutputType.FILE).toPath(), screenshotPath,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            result.setAttribute("failureScreenshotSaved", true);
+            logger.info("Saved failure screenshot before browser teardown to {}", screenshotPath.toAbsolutePath());
+        } catch (IOException | RuntimeException exception) {
+            logger.warn("Could not capture failure screenshot before browser teardown", exception);
         }
     }
 
